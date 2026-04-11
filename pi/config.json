@@ -1,0 +1,35 @@
+{
+  "models": {
+    "primary": {
+      "model": "openrouter/openai/gpt-4o-mini",
+      "api_key": "sk-or-v1-xxxx",
+      "api_base": "https://openrouter.ai/api/v1",
+      "max_tokens": 2048
+    },
+    "fast": {
+      "model": "openrouter/meta-llama/llama-3-8b-instruct",
+      "api_key": "sk-or-v1-xxxx",
+      "api_base": "https://openrouter.ai/api/v1",
+      "max_tokens": 1024
+    }
+  },
+  "agents": {
+    "main": {
+      "model": "primary"
+    },
+    "fast": {
+      "model": "fast"
+    },
+    "analysis": {
+      "model": "primary"
+    },
+    "critical": {
+      "model": "primary"
+    }
+  },
+  "channels": {
+    "telegram": {
+      "bot_token": "YOUR_BOT_TOKEN"
+    }
+  }
+}

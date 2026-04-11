@@ -1,0 +1,11 @@
+MQTT_BROKER = "localhost"
+MQTT_PORT = 1883
+MQTT_TOPIC = "sensor/data"
+
+REDIS_HOST = "localhost"
+REDIS_PORT = 6379
+
+ANOMALY_THRESHOLD = 0.7
+WINDOW_SIZE = 5
+
+PICOCLAW_API = "http://127.0.0.1:18790/message"

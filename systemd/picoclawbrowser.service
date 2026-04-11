@@ -1,0 +1,2 @@
+[Service]
+ExecStart=/home/lucky/picoclaw-launcher -public

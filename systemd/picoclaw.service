@@ -1,0 +1,14 @@
+
+[Unit]
+Description=PicoClaw Gateway
+After=network.target
+
+[Service]
+User=lucky
+WorkingDirectory=/home/lucky
+ExecStart=/home/lucky/picoclaw gateway
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
