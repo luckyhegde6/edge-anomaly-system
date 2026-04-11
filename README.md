@@ -1,25 +1,25 @@
 # 🚀 PicoClaw Edge AI System (TinyML + Multi-Agent Architecture)
 
-An **end-to-end Edge AI platform** that combines:
+An **end-to-end Edge AI platform** combining:
 
 * 🧠 TinyML (TensorFlow Lite on Raspberry Pi Zero W)
 * 🤖 Multi-Agent orchestration (PicoClaw)
-* 📡 IoT data ingestion (ESP32 + MQTT)
-* 📊 Real-time visualization (React Dashboard)
-* ⚡ Distributed processing (Redis Queue)
+* 📡 IoT ingestion (ESP32 + MQTT)
+* ⚡ Distributed processing (Redis)
+* 📊 Production-grade dashboard (React + Vite + Nginx)
 
 ---
 
 # 🧠 Overview
 
-This project implements a **real-time anomaly detection system** on edge devices with autonomous decision-making.
+This system performs **real-time anomaly detection on edge devices** and triggers **autonomous agent-based actions**.
 
 ### 🔥 Key Idea
 
 Instead of sending all data to the cloud:
 
-👉 Perform **AI inference directly on the Raspberry Pi**
-👉 Trigger **agent-based actions automatically**
+👉 Perform **AI inference locally on Raspberry Pi**
+👉 Use **agents to make decisions in real-time**
 
 ---
 
@@ -36,7 +36,7 @@ ESP32 → MQTT → Raspberry Pi Zero W
                       ↓
            Multi-Agent System (PicoClaw)
                       ↓
-        Telegram Alerts + React Dashboard
+     Telegram Alerts + Nginx Dashboard
 ```
 
 ---
@@ -46,32 +46,32 @@ ESP32 → MQTT → Raspberry Pi Zero W
 ## 🧠 AI / ML
 
 * Sliding window time-series anomaly detection
-* TensorFlow Lite (TinyML) inference on edge
-* Auto-retraining pipeline (extensible)
-* Model versioning ready
+* TensorFlow Lite (TinyML) inference
+* Auto-retraining pipeline
+* Fallback rule engine (resilience)
 
 ## 🤖 Agent System
 
 * Multi-agent routing (fast / analysis / critical)
-* Decision engine integration
-* Autonomous heartbeat monitoring
+* Decision engine + heartbeat loop
+* Autonomous alerting
 
 ## 📡 IoT Integration
 
-* ESP32 sensor streaming via MQTT
-* Real-time processing on Pi
+* ESP32 → MQTT streaming
+* Real-time ingestion on Pi
 
 ## ⚡ System Design
 
-* Redis-based distributed queue
+* Redis Pub/Sub queue
 * Event-driven architecture
-* Decoupled producer-consumer pipeline
+* Decoupled pipeline
 
 ## 📊 Observability
 
-* React dashboard (sensor + anomaly view)
-* Telegram alerts
-* Logging via systemd + journalctl
+* React + TypeScript dashboard (Vite)
+* Production build via Nginx
+* Health checks + logs
 
 ---
 
@@ -80,75 +80,72 @@ ESP32 → MQTT → Raspberry Pi Zero W
 ```bash
 edge-ai-system/
 ├── esp32/                 # Sensor publisher
-├── pi/                    # Edge inference + routing
+├── pi/                    # Backend + ML inference
 │   ├── mqtt_consumer.py
-│   ├── sliding_window.py
-│   ├── inference.py
+│   ├── api_server.py
 │   ├── router.py
-│   └── api_server.py
-├── training/              # ML pipeline
-│   ├── train_model.py
-│   ├── export_tflite.py
-│   └── retrain.py
+│   ├── inference.py
+│   └── config.py
+├── dashboard/             # React (Vite + TS + Nginx)
+├── training/              # ML training pipeline
 ├── models/                # TFLite models
-├── dashboard/
-├── src/
-│   ├── components/
-│   │   ├── SensorChart.tsx
-│   │   ├── AnomalyAlert.tsx
-│   ├── services/
-│   │   └── api.ts
-│   ├── types/
-│   │   └── sensor.ts
-│   ├── App.tsx
-│   └── main.tsx
-├── systemd/               # Production services
-├── docs/                  # Setup + architecture
-└── README.md
+├── docs/                  # Architecture + setup
+├── docker-compose.yml
+├── start_tmux.sh          # Dev orchestration
+├── run_with_restart.sh
+├── health_check.py
+└── .env
 ```
 
 ---
 
-# ⚙️ Setup Guide (Quick Start)
+# ⚙️ Quick Start
 
-## 1️⃣ Start MQTT
+---
+
+## 🟢 Option 1 — Dev Mode (tmux orchestration)
 
 ```bash
-sudo apt install mosquitto
-sudo systemctl start mosquitto
+./start_tmux.sh
+```
+
+Starts:
+
+* MQTT
+* Redis
+* API server
+* Consumer
+* PicoClaw
+* Dashboard (Vite)
+
+---
+
+## 🐳 Option 2 — Production Mode (Docker)
+
+```bash
+docker-compose up --build
 ```
 
 ---
 
-## 2️⃣ Run PicoClaw Gateway
+## 🌐 Access
 
-```bash
-./picoclaw gateway
-```
-
----
-
-## 3️⃣ Run Edge Inference
-
-```bash
-cd pi
-python mqtt_consumer.py
-```
+* Dashboard → http://localhost:8080
+* API → http://localhost:5000/data
 
 ---
 
-## 4️⃣ (Optional) Start Dashboard
+# 📊 Dashboard (Production)
 
-```bash
-cd dashboard
-npm start
-```
+* Built using **React + TypeScript + Vite**
+* Served via **Nginx (static build)**
+* API proxied via `/api`
 
 ---
 
 # 🧠 ML Pipeline
 
-### Training (local machine)
+## Train (local machine)
 
 ```bash
 cd training
@@ -156,125 +153,100 @@ python train_model.py
 python export_tflite.py
 ```
 
-👉 This generates:
+## Deploy
 
 ```bash
-models/anomaly_model.tflite
+models/anomaly_model.tflite → Raspberry Pi
 ```
-
----
-
-### Inference (Pi)
-
-* Sliding window collects last N values
-* Model predicts anomaly score
-* If score > threshold → trigger agent
 
 ---
 
 # 🔄 Sliding Window Detection
 
-Instead of single value:
-
 ```text
-[1200] ❌
+Input:
+[1200, 1300, 1250, 5000, 5200]
+
+Output:
+Anomaly score → triggers agent
 ```
-
-We use:
-
-```text
-[1200, 1300, 1250, 5000, 5200] ✅
-```
-
-👉 Detects patterns, not noise
 
 ---
 
-# ⚡ Distributed Queue (Redis)
-
-## Install
-
-```bash
-sudo apt install redis-server
-```
-
-## Flow
+# ⚡ Redis Queue
 
 ```text
-MQTT → Redis → Agent Consumers
+MQTT → Redis → Consumer → Agent
 ```
 
-👉 Benefits:
+Benefits:
 
 * decoupling
 * scalability
-* fault tolerance
+* async processing
 
 ---
 
 # 🤖 Multi-Agent Routing
 
-| Agent    | Role             |
-| -------- | ---------------- |
-| main     | orchestration    |
-| fast     | quick responses  |
-| analysis | deeper reasoning |
-| critical | urgent alerts    |
+| Score | Agent    |
+| ----- | -------- |
+| > 0.9 | critical |
+| > 0.7 | analysis |
+| ≤ 0.7 | fast     |
 
 ---
 
-### Example Routing Logic
-
-```python
-if anomaly_score > 0.9:
-    agent = "critical"
-elif anomaly_score > 0.7:
-    agent = "analysis"
-else:
-    agent = "fast"
-```
-
----
-
-# 📊 Dashboard (React)
-
-Features:
-
-* Real-time sensor graph
-* Anomaly highlighting
-* System status
-
-Tech:
-
-* React + Chart.js
-* Flask API backend
-
----
-
-# ⚙️ Production Deployment
-
-## Enable services
+# 🧪 Health Check
 
 ```bash
-sudo systemctl enable picoclaw.service
-sudo systemctl enable picoclawbrowser.service
+python health_check.py
+```
+
+Checks:
+
+* API
+* Redis
+* PicoClaw
+
+---
+
+# 🔁 Auto-Restart
+
+```bash
+bash run_with_restart.sh
+```
+
+Automatically restarts consumer on failure.
+
+---
+
+# ⚙️ Environment Config
+
+## 📄 `.env`
+
+```bash
+MQTT_BROKER=localhost
+REDIS_HOST=localhost
+PICOCLAW_URL=http://127.0.0.1:18790
 ```
 
 ---
 
-## Logs
+# 🐳 Docker (Production)
 
-```bash
-journalctl -u picoclaw.service -f
-```
+* Alpine-based containers
+* Multi-stage build (frontend)
+* Nginx static serving
+* Auto-restart enabled
 
 ---
 
 # 🚨 Troubleshooting
 
-## 401 Error (OpenRouter)
+## 401 Error
 
-* Ensure model format:
+Use:
 
 ```text
 openrouter/openai/gpt-4o-mini
@@ -284,8 +256,6 @@ openrouter/openai/gpt-4o-mini
 
 ## Launcher Login Failed
 
-* Set:
-
 ```ini
 Environment=PICOCLAW_LAUNCHER_TOKEN=yourtoken
 ```
@@ -294,21 +264,16 @@ Environment=PICOCLAW_LAUNCHER_TOKEN=yourtoken
 
 ## Context / 402 Error
 
-* Reduce tokens:
-
 ```json
 "max_tokens": 2048
 ```
 
 ---
 
-## systemd Crash
+## Dashboard not loading
 
-* Run manually first:
-
-```bash
-./picoclaw gateway
-```
+* check API running
+* check `/api` proxy
 
 ---
 
@@ -316,31 +281,31 @@ Environment=PICOCLAW_LAUNCHER_TOKEN=yourtoken
 
 * Restrict Telegram access
 * Avoid exposing launcher publicly
-* Move API keys to `.env`
+* Use `.env` for secrets
 
 ---
 
 # 🚀 Future Improvements
 
+* WebSocket streaming (real-time UI)
 * Kafka instead of Redis
-* WebSocket dashboard (real-time)
 * Model versioning + A/B testing
-* Auto-retraining triggers
 * Kubernetes deployment
 
 ---
 
 # 🧠 Interview Talking Points
 
-> Built a distributed edge AI system using TinyML on Raspberry Pi, integrating real-time IoT data, multi-agent orchestration, and event-driven architecture with production deployment.
+> Built a distributed edge AI system using TinyML with event-driven architecture, multi-agent routing, and production deployment using Docker and Nginx.
 
 ---
 
 # ⭐ Why this project stands out
 
-* Combines **AI + IoT + System Design**
-* Demonstrates **edge computing + distributed systems**
-* Shows **production-level thinking**
+* Edge AI + IoT + System Design
+* Real production deployment
+* Multi-agent orchestration
+* Distributed architecture
 
 ---
 

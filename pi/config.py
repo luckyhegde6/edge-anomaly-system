@@ -1,11 +1,15 @@
-MQTT_BROKER = "localhost"
-MQTT_PORT = 1883
-MQTT_TOPIC = "sensor/data"
+from dotenv import load_dotenv
+import os
 
-REDIS_HOST = "localhost"
-REDIS_PORT = 6379
+load_dotenv()
 
-ANOMALY_THRESHOLD = 0.7
-WINDOW_SIZE = 5
+MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
+MQTT_PORT = int(os.getenv("MQTT_PORT", 1883))
 
-PICOCLAW_API = "http://127.0.0.1:18790/message"
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
+
+API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_PORT = int(os.getenv("API_PORT", 5000))
+
+PICOCLAW_API = os.getenv("PICOCLAW_URL")

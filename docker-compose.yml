@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ./pi
+    command: python api_server.py
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    restart: always
+
+  consumer:
+    build: ./pi
+    command: bash run_with_restart.sh
+    env_file:
+      - .env
+    restart: always
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: always

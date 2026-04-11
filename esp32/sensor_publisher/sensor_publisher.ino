@@ -2,11 +2,8 @@
 #include <PubSubClient.h>
 
 // 🔧 WiFi Config
-const char* ssid = "Lucky_home";
-const char* password = "laxmish8418";
-
-//const char* ssid = "YOUR_WIFI";
-//const char* password = "YOUR_PASS";
+const char* ssid = "YOUR_WIFI";
+const char* password = "YOUR_PASS";
 
 
 // 🔧 MQTT Config

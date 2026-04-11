@@ -1,26 +1,54 @@
-# 🚀 PicoClaw Setup Guide (Raspberry Pi Zero W)
+# 🚀 PicoClaw Edge AI Setup Guide (End-to-End Production)
 
 This guide covers:
 
-* Fresh installation
-* OpenRouter configuration
-* Telegram integration
-* Launcher setup
-* Production deployment (systemd)
-* Troubleshooting (real-world issues)
+* PicoClaw setup (LLM + agents)
+* Raspberry Pi backend (MQTT + ML + Redis)
+* ESP32 sensor integration
+* React dashboard (Vite + Nginx)
+* Dev orchestration (tmux)
+* Production deployment (Docker)
+* ML training pipeline
+* Real-world troubleshooting
 
 ---
 
 # 🧱 1. System Requirements
 
+## Hardware
+
 * Raspberry Pi Zero W (or higher)
+* ESP32 (or ESP8266)
+* Optional sensors (DHT11, MPU6050, etc.)
+
+## Software
+
 * Raspberry Pi OS (Lite recommended)
 * Python 3.9+
-* Internet connection
+* Node.js 18+
+* Docker + Docker Compose (optional)
 
 ---
 
-# 📦 2. Install PicoClaw
+# 📦 2. Install Core Dependencies (Pi)
+
+```bash
+sudo apt update
+sudo apt install -y \
+  python3-pip \
+  mosquitto \
+  redis-server \
+  git \
+  tmux
+
+pip install -r pi/requirements.txt
+```
+
+---
+
+# 🔌 3. Setup PicoClaw (LLM + Agents)
+
+## Install
 
 ```bash
 cd ~
@@ -31,31 +59,21 @@ chmod +x picoclaw
 
 ---
 
-# ▶️ 3. Run PicoClaw (First Test)
+## Run (test)
 
 ```bash
 ./picoclaw gateway
 ```
 
-Expected:
-
-* Gateway starts
-* Telegram connects (if configured)
-* No crashes
-
 ---
 
-# 🧠 4. Configuration (CRITICAL)
-
-Create config:
+## Configure
 
 ```bash
 nano ~/.picoclaw/config.json
 ```
 
----
-
-## ✅ Minimal Working Config
+### ✅ Working Config
 
 ```json
 {
@@ -68,43 +86,36 @@ nano ~/.picoclaw/config.json
     }
   },
   "agents": {
-    "main": {
-      "model": "primary"
-    },
-    "sub": {
-      "model": "primary"
-    },
-    "backup": {
-      "model": "primary"
-    }
+    "main": { "model": "primary" },
+    "fast": { "model": "primary" },
+    "analysis": { "model": "primary" },
+    "critical": { "model": "primary" }
   }
 }
 ```
 
 ---
 
-## ⚠️ IMPORTANT RULES
+# ⚠️ Critical Rules
 
-### ✅ Correct model format
+### ✅ Correct format
 
 ```
 openrouter/<provider>/<model>
 ```
 
-### ❌ Common mistakes
+### ❌ Avoid
 
-* `gpt-4o-mini` ❌
-* `openrouter/auto` ❌ (breaks routing)
-* `qwen/...` ❌ without prefix
+* `openrouter/auto`
+* missing prefix
+* large max_tokens (>4096)
 
 ---
 
-# 🤖 5. Telegram Setup
+# 🤖 4. Telegram Setup
 
 1. Create bot via @BotFather
-2. Get token
-
-Add to config:
+2. Add token:
 
 ```json
 "channels": {
@@ -116,9 +127,7 @@ Add to config:
 
 ---
 
-# 🌐 6. Launcher (Dashboard UI)
-
-Run:
+# 🌐 5. Launcher (UI)
 
 ```bash
 ./picoclaw-launcher -public
@@ -132,103 +141,192 @@ http://<PI_IP>:18800/launcher-login
 
 ---
 
-## 🔐 Fix Login Token Issue (IMPORTANT)
-
-Launcher uses a **dynamic token** by default.
-
-👉 Fix by setting static token:
-
----
-
-# ⚙️ 7. Production Setup (systemd)
-
----
-
-## 📄 Gateway Service
-
-```bash
-sudo nano /etc/systemd/system/picoclaw.service
-```
+## 🔐 Fix Login Token
 
 ```ini
-[Unit]
-Description=PicoClaw Gateway
-After=network.target
-
-[Service]
-Type=simple
-User=lucky
-WorkingDirectory=/home/lucky
-ExecStart=/home/lucky/picoclaw gateway
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
+Environment=PICOCLAW_LAUNCHER_TOKEN=yourtoken
 ```
 
 ---
 
-## 📄 Launcher Service
+# ⚙️ 6. Backend Setup (Pi)
+
+---
+
+## Start Services
 
 ```bash
-sudo nano /etc/systemd/system/picoclawbrowser.service
-```
-
-```ini
-[Unit]
-Description=PicoClaw Launcher
-After=network.target
-
-[Service]
-Type=simple
-User=lucky
-WorkingDirectory=/home/lucky
-ExecStart=/home/lucky/picoclaw-launcher -public
-Restart=always
-RestartSec=5
-Environment=PICOCLAW_LAUNCHER_TOKEN=mysecuretoken123
-
-[Install]
-WantedBy=multi-user.target
+sudo systemctl start mosquitto
+sudo systemctl start redis-server
 ```
 
 ---
 
-## ▶️ Enable Services
+## Run API Server
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable picoclaw.service
-sudo systemctl enable picoclawbrowser.service
-sudo systemctl start picoclaw.service
-sudo systemctl start picoclawbrowser.service
+cd pi
+python api_server.py
 ```
 
 ---
 
-# 🔍 8. Logs & Debugging
+## Run Consumer (ML pipeline)
 
 ```bash
-journalctl -u picoclaw.service -f
-journalctl -u picoclawbrowser.service -f
+python mqtt_consumer.py
 ```
 
 ---
 
-# 🚨 9. Real-World Troubleshooting
+# 📡 7. ESP32 Setup
 
 ---
 
-## ❌ 401 Error (OpenRouter)
+## Steps
 
-Cause:
+1. Open `sensor_publisher.ino`
+2. Update:
 
-* API key not sent
+```cpp
+const char* ssid = "YOUR_WIFI";
+const char* password = "YOUR_PASS";
+const char* mqtt_server = "PI_IP";
+```
 
-Fix:
+3. Upload using Arduino IDE
 
-* use correct model format:
+---
+
+## Test MQTT
+
+```bash
+mosquitto_sub -t sensor/data
+```
+
+---
+
+# 🧠 8. ML Training (Local Machine)
+
+⚠️ Do NOT run on Pi
+
+---
+
+## Install
+
+```bash
+pip install -r training/requirements.txt
+```
+
+---
+
+## Train
+
+```bash
+cd training
+python train_model.py
+```
+
+---
+
+## Convert
+
+```bash
+python export_tflite.py
+```
+
+---
+
+## Deploy
+
+```bash
+models/anomaly_model.tflite → Raspberry Pi
+```
+
+---
+
+# 📊 9. Dashboard Setup (Frontend)
+
+---
+
+## Dev Mode (Vite)
+
+```bash
+cd dashboard
+npm install
+npm run dev
+```
+
+---
+
+## Production Mode (Nginx)
+
+```bash
+docker-compose up --build
+```
+
+Access:
+
+```
+http://localhost:8080
+```
+
+---
+
+# 🧱 10. Dev Orchestration (tmux)
+
+```bash
+./start_tmux.sh
+```
+
+Starts:
+
+* MQTT
+* Redis
+* API
+* Consumer
+* PicoClaw
+* Dashboard
+
+---
+
+# 🐳 11. Production Deployment (Docker)
+
+```bash
+docker-compose up --build
+```
+
+Includes:
+
+* MQTT (Mosquitto)
+* Redis
+* API
+* Consumer
+* Dashboard (Nginx)
+
+---
+
+# 🧪 12. Health Check
+
+```bash
+python health_check.py
+```
+
+---
+
+# 🔁 13. Auto-Restart
+
+```bash
+bash run_with_restart.sh
+```
+
+---
+
+# 🚨 14. Troubleshooting
+
+---
+
+## 401 Error
 
 ```
 openrouter/openai/gpt-4o-mini
@@ -236,37 +334,15 @@ openrouter/openai/gpt-4o-mini
 
 ---
 
-## ❌ Launcher Login Failed
-
-Cause:
-
-* dynamic token
-
-Fix:
+## Launcher Login Failed
 
 ```
-Environment=PICOCLAW_LAUNCHER_TOKEN=yourtoken
+PICOCLAW_LAUNCHER_TOKEN mismatch
 ```
 
 ---
 
-## ❌ systemd Crash Loop
-
-Fix:
-
-```bash
-./picoclaw gateway   # run manually first
-```
-
----
-
-## ❌ Context Window / 402 Error
-
-Cause:
-
-* too many tokens
-
-Fix:
+## Context / 402 Error
 
 ```json
 "max_tokens": 2048
@@ -274,65 +350,66 @@ Fix:
 
 ---
 
-## ❌ Empty LLM Response
+## MQTT not working
 
-Cause:
-
-* using `auto` model
-
-Fix:
-
-* use explicit model
+* check WiFi
+* verify topic
 
 ---
 
-# 🔒 10. Security Best Practices
+## Dashboard empty
 
-* restrict Telegram access:
-
-```json
-"allow_from": ["YOUR_USER_ID"]
-```
-
-* move secrets to `.env` (recommended)
-* avoid exposing launcher publicly without auth
+* API not running
+* wrong baseURL
 
 ---
 
-# 🚀 11. Production Checklist
+## Docker issues
 
-* [ ] Gateway runs without crash
-* [ ] Launcher accessible
-* [ ] Static token configured
-* [ ] Logs clean
-* [ ] max_tokens configured
-* [ ] Correct model prefix
-* [ ] Telegram working
+* rebuild images:
 
----
-
-# 🧠 12. Architecture Summary
-
-```
-User → Telegram → PicoClaw Agent → OpenRouter LLM
-                      ↓
-                Tools / Skills
-                      ↓
-                External Systems
+```bash
+docker-compose up --build
 ```
 
 ---
 
-# 🎯 Final Note
+# 🔒 15. Security Best Practices
 
-This setup gives you:
+* Use `.env` for secrets
+* Restrict Telegram users
+* Avoid public exposure of launcher
+* Use firewall on Pi
 
-* Autonomous agent system
-* Production deployment
-* Real-time control interface
+---
 
-Perfect base for:
+# 🚀 16. Production Checklist
 
-* TinyML integration
-* IoT automation
-* Multi-agent systems
+* [ ] MQTT running
+* [ ] Redis running
+* [ ] PicoClaw working
+* [ ] API reachable
+* [ ] Dashboard loading
+* [ ] ML model loaded
+* [ ] Alerts working
+
+---
+
+# 🧠 Architecture Summary
+
+```
+ESP → MQTT → Pi → ML → Redis → Agent → Dashboard
+```
+
+---
+
+# 🎯 Final Outcome
+
+You now have:
+
+* Real-time IoT pipeline
+* Edge AI inference
+* Multi-agent decision system
+* Production-ready deployment
+
+---

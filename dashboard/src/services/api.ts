@@ -2,7 +2,7 @@ import axios from "axios";
 import { SensorData } from "../types/sensor";
 
 const API = axios.create({
-  baseURL: "http://192.168.0.9:5000"
+  baseURL: "/api"
 });
 
 export const fetchData = async (): Promise<SensorData[]> => {
