@@ -1,12 +1,12 @@
 # Core
 paho-mqtt==1.6.1
 redis==5.0.1
-requests==2.31.0
+requests==2.33.0
 numpy==1.24.4
 
 # API server
-flask==3.0.2
-flask-cors==4.0.0
+flask==3.1.3
+flask-cors==6.0.0
 
 # TinyML inference (lightweight)
 tflite-runtime==2.14.0
